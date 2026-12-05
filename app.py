@@ -214,6 +214,9 @@ def create_app(rag=None, agents=None, start_indexing: bool = True, db_url: str |
         quiz = database.get_quiz(quiz_id)
         if quiz is None:
             return jsonify({"error": "That quiz no longer exists."}), 404
+        if database.quiz_submitted(quiz_id):
+            # The marked quiz reveals every answer, so resubmitting it would inflate the best score.
+            return jsonify({"error": "This quiz has already been marked. Ask for a new quiz on the topic to try again."}), 409
         answers = (request.get_json(silent=True) or {}).get("answers")
         if not isinstance(answers, dict):
             return jsonify({"error": 'Send your answers as {"answers": {"0": "A", ...}}.'}), 400

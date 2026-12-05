@@ -92,6 +92,12 @@ def test_submit_grades_on_the_server_and_tracks_progress(client):
     assert body["results"][2] == {"chosen": "A", "correct": False, "correct_answer": "B", "explanation": "Because of fact 2."}
     assert body["results"][3]["chosen"] is None
 
+    # a quiz can only be marked once: its answers are on screen afterwards
+    again = client.post(f"/api/quiz/{quiz_id}/submit", json={"answers": {str(i): "B" for i in range(5)}})
+    assert again.status_code == 409
+
+    # trying again means a new quiz on the same topic
+    quiz_id = client.post("/api/quiz", json={"topic": "optimisation"}).get_json()["quiz_id"]
     body = client.post(f"/api/quiz/{quiz_id}/submit", json={"answers": {str(i): "B" for i in range(5)}}).get_json()
     assert body["score"] == 5 and body["best"] == 100 and body["attempts"] == 2
 

@@ -19,13 +19,15 @@ def read_file(path: str) -> str:
             from pptx import Presentation
 
             slides = Presentation(path).slides
+            # One line per paragraph, not per run: a run ends wherever the formatting changes (a bold word,
+            # a link), so joining runs with newlines would break sentences apart.
             return "\n".join(
-                run.text
+                para.text
                 for slide in slides
                 for shape in slide.shapes
                 if shape.has_text_frame
                 for para in shape.text_frame.paragraphs
-                for run in para.runs
+                if para.text.strip()
             )
         if path.endswith(".docx"):
             import docx
@@ -85,6 +87,10 @@ class RAGSystem:
                         continue
         return state
 
+    def source_name(self, path: str) -> str:
+        """How a file is cited: its path inside the course folder, so week1/notes.md and week2/notes.md stay distinct."""
+        return Path(os.path.relpath(path, self.directory)).as_posix()
+
     def needs_reindex(self) -> bool:
         if self.table is None:
             return True
@@ -103,7 +109,7 @@ class RAGSystem:
         for i, path in enumerate(sorted(state), start=1):
             status(f"Reading {i}/{len(state)}: {os.path.basename(path)}")
             for chunk in chunk_text(read_file(path)):
-                docs.append({"text": chunk, "source": os.path.basename(path)})
+                docs.append({"text": chunk, "source": self.source_name(path)})
         if not docs:
             status("Could not extract any text from the files.")
             return

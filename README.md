@@ -46,7 +46,7 @@ flowchart LR
 
 - **Indexing runs in the background** when the app starts, and only when files in the folder have changed since last time (it compares modification times). The UI shows progress until it's done.
 - **Each oracle has its own prompt and output schema.** The model is asked for JSON, and the response is checked before it reaches the browser: invented source names are removed from explanations, and quiz questions without exactly four options or with an invalid answer letter are dropped instead of showing a broken quiz.
-- **Quizzes are marked on the server.** The browser only receives the questions and options. Answers and explanations stay in the database until you submit, then the server grades the attempt, stores it and returns per-question feedback. Each explanation is written from the course material, so a wrong answer becomes something to learn from, not just a red cross.
+- **Quizzes are marked on the server.** The browser only receives the questions and options. Answers and explanations stay in the database until you submit, then the server grades the attempt, stores it and returns per-question feedback. Each quiz can be marked once, since the marked quiz shows every answer; trying again means asking for a new quiz on the topic, which avoids repeating earlier questions. Each explanation is written from the course material, so a wrong answer becomes something to learn from, not just a red cross.
 - **Retrieved chunks are labelled with their file name** so the model can cite them, and the Explainer is told to say plainly when the answer isn't in the material rather than falling back on general knowledge.
 - **Any LLM provider works.** Calls go through [LiteLLM](https://github.com/BerriAI/litellm), so switching from DeepSeek to OpenAI, Gemini or a local model is a one-line change in `.env`.
 
@@ -104,13 +104,14 @@ ruff check .
 pytest
 ```
 
-34 tests, all passing. They use a fake retriever and a fake LLM, so they need no API key or model download:
+36 tests, all passing. They use a fake retriever and a fake LLM, so they need no API key or model download:
 
 | File | Tests | Covers |
 |---|---|---|
-| `test_app.py` | 17 | every page and API route against a temporary SQLite database, server-side grading, progress tracking, error responses |
+| `test_app.py` | 17 | every page and API route against a temporary SQLite database, server-side grading, a quiz marked only once, progress tracking, error responses |
 | `test_agents.py` | 12 | JSON parsing, source filtering, quiz validation and explanations, quiz history sent back to the model |
 | `test_chunking.py` | 5 | chunk sizes, overlap, nothing lost |
+| `test_rag_system.py` | 2 | slide text read a paragraph at a time, files in different folders cited by their path |
 
 The three oracle pages and the scored quiz flow were also tested in a browser against a real database.
 

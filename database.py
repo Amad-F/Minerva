@@ -70,6 +70,14 @@ def get_quiz(quiz_id: int):
         return session.get(GeneratedQuiz, quiz_id)
 
 
+def quiz_submitted(quiz_id: int) -> bool:
+    """True once a quiz has been marked. The answers are shown after marking, so a second submission would be a free 100%."""
+    from models import QuizAttempt
+
+    with get_session() as session:
+        return session.query(QuizAttempt.id).filter(QuizAttempt.quiz_id == quiz_id).first() is not None
+
+
 def save_attempt(quiz_id: int, topic: str, score: int, total: int, answers: dict) -> None:
     from models import QuizAttempt
 
